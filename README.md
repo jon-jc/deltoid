@@ -47,6 +47,8 @@ The 30-second case on the first screen is this flow with one adult patient, and 
 - **Ten practice cases.** Adults and infants across intramuscular, subcutaneous and intradermal routes (see the table below). A bar per case tracks correct and missed answers, and a step indicator shows where you are inside a case.
 - **Specific feedback.** Not just right or wrong. A wrong site is explained ("For most infants under 12 months, CDC recommends the outer front of the thigh, because it has more muscle than the deltoid"). So is a needle that is too short to reach the muscle, or longer than CDC lists for that patient, and a tap that missed every injection area is named by body region ("the upper third of the thigh").
 - **Learn from misses.** "Try again" reruns a missed case. The retry is graded but does not change the score. The review lists every case with what was off, repeats each miss with your answer beside CDC's, and offers a round of just the missed cases.
+- **Choose what to practice.** "Choose cases" on the first screen offers one route at a time (intramuscular, subcutaneous or intradermal) or any single case.
+- **See the pattern.** With two or more misses, the review opens by naming the part that was off most often (site, needle length or angle), with a count for each.
 - **Stop when you need to.** Once a case is answered, "End round" opens the review for the cases done so far, so leaving early does not throw the round away.
 - **Landmarks on demand.** "Show landmarks" reveals the skeleton, the injection muscles and the labelled bony landmarks: acromion, armpit fold, elbow joint, greater trochanter, iliac crest, anterior superior iliac spine and lateral condyle.
 - **Sources everywhere.** Every line of feedback carries the CDC documents it came from. The Sources screen lists each one with its publisher, date and access date.
@@ -172,18 +174,19 @@ clinical.ts ──► grading.ts ──► Trainer.tsx ──► Stage3D.tsx ─
 - **Flow.** One reducer holds the whole session: the screen (home, case, review), the step inside a case (site, needle and angle, result), the round's queue of cases, and every attempt with whether it counts toward the score. A round of missed cases is the same flow with a shorter queue.
 - **3D.** Plain three.js, not a React wrapper. The engine is loaded with a dynamic import after the first paint, frames are drawn only when something changes, and the device pixel ratio is capped at 2. A tap is told from a drag by how far the finger moved (more than 9 px is a drag), not by how long it was down, so slow taps still count and quick drags never place a site.
 - **Pages.** Next.js App Router with TypeScript, statically rendered and deployed on Vercel. The trainer, Sources and About are the only pages.
-- **Lighthouse** mobile on the live first screen (16 November 2026): performance 98, accessibility 100, best practices 100.
+- **Lighthouse** mobile on the live first screen (1 December 2026, four runs): accessibility 100 and best practices 100 each time; performance between 85 and 91. The performance score moves with the machine it is run on: it was 98 on a single run two weeks earlier, and 94 to 97 against a local build on the same day. All of the lost points are main-thread time while the 3D engine starts; first paint is at 0.8 s.
 
 ## Testing
 
-`npm run e2e` drives the real app in Edge or Chrome, through `playwright-core`, and saves screenshots. It runs 45 checks in eight set-ups:
+`npm run e2e` drives the real app in Edge or Chrome, through `playwright-core`, and saves screenshots. It runs 49 checks in nine set-ups:
 
 | Set-up | What it checks |
 | --- | --- |
 | Phone, 390×844, touch | The first screen fits without scrolling and every control is at least 44 px. A drag and a pinch do not place a site. Landmark labels stay clear of the controls. The 30-second case is answered correctly in four taps, with the tap landing in the deltoid area and the cutaway reporting muscle. The check button says what it is waiting for. A wrong answer names the tissue and what was off and shows CDC's answer. CDC's site can be shown on the patient, with landmarks and how to find it, and the cutaway comes back. Try again keeps the score. End round opens a review of the cases answered so far, with the 3D view stepped back, and a repeat round opens on a different case. About carries the synthetic-data and educational statements, Sources lists every citation with a link and access date, and there are no console errors. |
-| Desktop, 1280×800 | The side panel flow, choosing the site from the list. A full ten-case practice run, then the review with every case, each miss with CDC's answer and sources, and a round of just the missed cases. |
+| Desktop, 1280×800 | The side panel flow, choosing the site from the list. A full ten-case practice run, then the review with every case, the part that was off most often, each miss with CDC's answer and sources, and a round of just the missed cases. |
+| Choosing cases, 390×844 | The list shows all ten cases with the 3D view stepped back. Choosing a route starts a round of that route. A single case can be answered, and its review leads back to the list. |
 | Keyboard only, 1280×800 | With Tab, Shift+Tab and Enter alone: start a case, turn the patient with the arrow keys, pick the site from the list, pick the needle and angle, and check the answer. Focus is on each step as it opens. |
-| Contrast, light theme | Every piece of visible text on the first screen, the site step, the needle step, a missed result, the site view, the review, Sources and About is at least 4.5:1 against what is painted behind it (3:1 for large text). The audit first proves itself on a grey-on-grey sample. |
+| Contrast, light theme | Every piece of visible text on the first screen, the case list, the site step, the needle step, a missed result, the site view, the review, Sources and About is at least 4.5:1 against what is painted behind it (3:1 for large text). The audit first proves itself on a grey-on-grey sample. |
 | Contrast, dark theme | The same walk with the device set to dark, and the page really is dark. |
 | Small phone, 360×640 | The first screen still fits and the view buttons stay on screen. |
 | WebGL unavailable | A clear message appears instead of a blank canvas. |
