@@ -324,6 +324,7 @@ async function desktop(browser) {
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(OUT, "desktop-5-review.png") });
   check(/Off: needle length/.test(review), "review lists every case with what was off");
+  check(/Needle length was off most often: in 5 of the 5 misses/.test(review), "review says which part was off most often");
   await page.getByRole("button", { name: /^Practice the \d+ missed cases$/ }).click();
   const missed = await page.getByText(/^Missed case 1 of 5/).waitFor({ timeout: 5000 }).then(() => true, () => false);
   check(missed, "Practice the missed cases starts a round of just the misses");
