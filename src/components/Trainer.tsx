@@ -291,6 +291,39 @@ function siteText(tap: Tap) {
 
 const PART_NAMES = { site: "site", angle: "angle", length: "needle length" } as const;
 
+/** Across the misses of a round: how often each part was off, and which was off most. */
+function PartCounts({ misses }: { misses: Attempt[] }) {
+  const parts = (["site", "length", "angle"] as const).map((part) => ({
+    part,
+    count: misses.filter((a) => a.result.off.includes(part)).length,
+  }));
+  const top = Math.max(...parts.map((x) => x.count));
+  const worst = parts.filter((x) => x.count === top).map((x) => PART_NAMES[x.part]);
+  const names = worst.length === 3 ? "all three parts" : worst.join(" and ");
+  return (
+    <div className={styles.parts}>
+      <p>
+        <strong>
+          {names.charAt(0).toUpperCase() + names.slice(1)} {worst.length > 1 ? "were" : "was"} off most often
+        </strong>
+        : in {top} of the {misses.length} misses.
+      </p>
+      <ul aria-label="How often each part was off">
+        {parts.map((x) => (
+          <li key={x.part} data-top={x.count === top ? "1" : "0"}>
+            <span className={styles.partBar} aria-hidden="true">
+              <span style={{ width: `${(x.count / misses.length) * 100}%` }} />
+            </span>
+            <span>
+              {PART_NAMES[x.part].charAt(0).toUpperCase() + PART_NAMES[x.part].slice(1)} <b>{x.count}</b>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const STEPS = [
   { id: "site", label: "Site" },
   { id: "needle", label: "Needle and angle" },
@@ -722,6 +755,7 @@ export default function Trainer() {
                   You ended the round after {scored.length} of {round.length} cases.
                 </p>
               )}
+              {misses.length > 1 && <PartCounts misses={misses} />}
               <ol className={styles.tally} aria-label="Every case in this round">
                 {scored.map((a) => {
                   const rc = CASES.find((x) => x.id === a.caseId) as Case;
