@@ -16,6 +16,7 @@ import {
   type AngleId,
   type Case,
   type NeedleId,
+  type RouteId,
   type SiteId,
   type SourceId,
 } from "@/content/clinical";
@@ -43,8 +44,10 @@ interface Attempt {
 }
 
 interface State {
-  screen: "home" | "case" | "review";
+  screen: "home" | "pick" | "case" | "review";
   demo: boolean;
+  /** what the round is made of: every case, the misses of the last round, or cases the learner chose */
+  kind: "all" | "missed" | "picked";
   /** the cases in this round, as indexes into CASES */
   queue: number[];
   /** position in the queue */
@@ -63,8 +66,9 @@ interface State {
 }
 
 type Action =
-  | { type: "start"; demo: boolean; queue?: number[] }
+  | { type: "start"; demo: boolean; queue?: number[]; kind?: State["kind"] }
   | { type: "home" }
+  | { type: "pick" }
   | { type: "finish" }
   | { type: "tap"; tap: Tap }
   | { type: "toNeedle" }
@@ -94,6 +98,7 @@ function newOrder(last: number[]): number[] {
 const INITIAL: State = {
   screen: "home",
   demo: false,
+  kind: "all",
   queue: ALL_CASES,
   index: 0,
   step: "site",
@@ -122,7 +127,16 @@ const freshCase = {
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "start":
-      return { ...INITIAL, screen: "case", demo: a.demo, queue: a.queue ?? ALL_CASES, view: { name: "case", nonce: s.view.nonce } };
+      return {
+        ...INITIAL,
+        screen: "case",
+        demo: a.demo,
+        kind: a.kind ?? "all",
+        queue: a.queue ?? ALL_CASES,
+        view: { name: "case", nonce: s.view.nonce },
+      };
+    case "pick":
+      return { ...INITIAL, screen: "pick", view: { name: "case", nonce: s.view.nonce } };
     case "home":
       return { ...INITIAL, view: { name: "case", nonce: s.view.nonce } };
     case "finish":
@@ -329,7 +343,7 @@ export default function Trainer() {
   const mounted = useRef(false);
   const round = s.queue.map((i) => CASES[i]);
   const c = round[s.index];
-  const missedRound = s.queue.length < CASES.length;
+  const missedRound = s.kind === "missed";
   const scored = s.attempts.filter((a) => a.scored);
   const correctCount = scored.filter((a) => a.result.correct).length;
   const last = s.attempts[s.attempts.length - 1];
@@ -449,12 +463,67 @@ export default function Trainer() {
               <button type="button" className={styles.primary} onClick={() => dispatch({ type: "start", demo: true })}>
                 Try a 30-second case
               </button>
-              <button type="button" className={styles.secondary} onClick={() => dispatch({ type: "start", demo: false })}>
-                Practice all cases
-              </button>
+              <div className={styles.actionPair}>
+                <button type="button" className={styles.secondary} onClick={() => dispatch({ type: "start", demo: false })}>
+                  Practice all cases
+                </button>
+                <button type="button" className={styles.secondary} onClick={() => dispatch({ type: "pick" })}>
+                  Choose cases
+                </button>
+              </div>
             </div>
             <p className={styles.trust}>{COPY.shortTrust}</p>
           </div>
+        )}
+
+        {s.screen === "pick" && (
+          <>
+            <div className={styles.progress}>
+              <span className={styles.progressLabel}>Choose cases</span>
+              <button type="button" className={styles.linkBtn} onClick={() => dispatch({ type: "home" })}>
+                Back to start
+              </button>
+            </div>
+            <div className={styles.body} role="group" aria-label="Choose cases" tabIndex={-1} data-step-focus>
+              <h1 className={styles.subhead}>Practice one route</h1>
+              <div className={styles.routes}>
+                {(Object.keys(ROUTES) as RouteId[]).map((id) => {
+                  const queue = ALL_CASES.filter((i) => CASES[i].route === id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={styles.option}
+                      onClick={() => dispatch({ type: "start", demo: false, queue, kind: "picked" })}
+                    >
+                      <span className={styles.pickTitle}>{ROUTES[id].label}</span>
+                      <span className={styles.pickNote}>
+                        {ROUTES[id].plain} · {queue.length} {queue.length === 1 ? "case" : "cases"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <h2 className={styles.subhead}>Or one case</h2>
+              <ol className={styles.pickList}>
+                {CASES.map((x, i) => (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      className={styles.option}
+                      onClick={() => dispatch({ type: "start", demo: false, queue: [i], kind: "picked" })}
+                    >
+                      <span className={styles.pickTitle}>{x.title}</span>
+                      <span className={styles.pickNote}>
+                        {x.patient}
+                        {x.constraint ? `. ${x.constraint}` : ""}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </>
         )}
 
         {s.screen === "case" && (
@@ -711,18 +780,28 @@ export default function Trainer() {
                 <button
                   type="button"
                   className={styles.primary}
-                  onClick={() => dispatch({ type: "start", demo: false, queue: missedQueue })}
+                  onClick={() => dispatch({ type: "start", demo: false, queue: missedQueue, kind: "missed" })}
                 >
                   Practice the {misses.length === 1 ? "missed case" : `${misses.length} missed cases`}
                 </button>
               )}
-              <button
-                type="button"
-                className={misses.length > 0 ? styles.secondary : styles.primary}
-                onClick={() => dispatch({ type: "start", demo: false, queue: newOrder(s.queue) })}
-              >
-                {misses.length > 0 ? "Practice all cases in a new order" : "Practice again in a new order"}
-              </button>
+              {s.kind === "picked" ? (
+                <button
+                  type="button"
+                  className={misses.length > 0 ? styles.secondary : styles.primary}
+                  onClick={() => dispatch({ type: "pick" })}
+                >
+                  Choose other cases
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={misses.length > 0 ? styles.secondary : styles.primary}
+                  onClick={() => dispatch({ type: "start", demo: false, queue: newOrder(s.queue) })}
+                >
+                  {misses.length > 0 ? "Practice all cases in a new order" : "Practice again in a new order"}
+                </button>
+              )}
             </div>
           </>
         )}

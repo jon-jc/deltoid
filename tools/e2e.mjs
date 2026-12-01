@@ -389,6 +389,45 @@ async function keyboard(browser) {
   await ctx.close();
 }
 
+async function chooser(browser) {
+  log("\n== Choosing cases, 390x844 ==");
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await settled(page, 1200);
+  await page.getByRole("button", { name: "Choose cases" }).click();
+  await page.waitForTimeout(900);
+  const singles = await page.locator('[class*="pickList"] button').count();
+  check(singles === 10 && (await stageBox(page)).height <= 180, `Choose cases lists all ${singles} cases, with the 3D view stepped back`);
+  await page.screenshot({ path: join(OUT, "choose-1.png") });
+
+  // one route
+  await page.getByRole("button", { name: /^Subcutaneous/ }).click();
+  await page.getByText(/^Case 1 of 2/).waitFor({ timeout: 5000 });
+  const route = await page.locator('[class*="cardFacts"]').innerText();
+  check(/Subcutaneous/.test(route), "choosing a route starts a round of that route's cases");
+
+  // one case, answered, then back to the list from its review
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: "Choose cases" }).click();
+  await page.getByRole("button", { name: /^Newborn/ }).click();
+  await page.getByText(/^Case 1 of 1/).waitFor({ timeout: 5000 });
+  await settled(page, 900);
+  await page.getByText("Choose the site from a list instead").click();
+  await page.getByRole("button", { name: "Outer front of the thigh", exact: true }).click();
+  await page.getByText("Needle length").waitFor({ timeout: 8000 });
+  await settled(page, 700);
+  await page.getByRole("button", { name: "1 in", exact: true }).click();
+  await page.getByRole("button", { name: "90°", exact: true }).click();
+  await page.getByRole("button", { name: "Check answer" }).click();
+  await page.getByRole("button", { name: "See review" }).click();
+  await page.getByRole("heading", { name: "1 of 1 correct" }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Choose other cases" }).click();
+  const back = await page.getByRole("heading", { name: "Practice one route" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check(back, "a single chosen case can be answered, and its review leads back to the list");
+  await ctx.close();
+}
+
 async function narrow(browser) {
   log("\n== Small phone, 360x640 ==");
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -483,6 +522,12 @@ async function contrast(browser, scheme) {
   }
   await audit("first screen");
   await shot("1-home");
+  await page.getByRole("button", { name: "Choose cases" }).click();
+  await page.waitForTimeout(900);
+  await audit("choose cases");
+  await shot("1b-choose");
+  await page.getByRole("button", { name: "Back to start" }).click();
+  await page.waitForTimeout(500);
   await page.getByRole("button", { name: "Practice all cases" }).click();
   await settled(page, 1200);
   await page.getByRole("button", { name: "Show landmarks" }).click();
@@ -559,6 +604,7 @@ try {
   await phone(browser);
   await desktop(browser);
   await keyboard(browser);
+  await chooser(browser);
   await contrast(browser, "light");
   await contrast(browser, "dark");
   await narrow(browser);
