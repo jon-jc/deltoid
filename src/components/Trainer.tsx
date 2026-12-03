@@ -63,6 +63,11 @@ interface State {
   siteView: boolean;
   view: { name: ViewName; nonce: number };
   attempts: Attempt[];
+  /**
+   * How each case went the last time it was answered since the page opened: true for correct.
+   * Held in memory only, so it is gone on reload.
+   */
+  record: Record<string, boolean>;
 }
 
 type Action =
@@ -112,6 +117,7 @@ const INITIAL: State = {
   siteView: false,
   view: { name: "case", nonce: 0 },
   attempts: [],
+  record: {},
 };
 
 const freshCase = {
@@ -135,11 +141,12 @@ function reducer(s: State, a: Action): State {
         kind: a.kind ?? "all",
         queue: a.queue ?? ALL_CASES,
         view: { name: "case", nonce: s.view.nonce },
+        record: s.record,
       };
     case "pick":
-      return { ...INITIAL, screen: "pick", view: { name: "case", nonce: s.view.nonce } };
+      return { ...INITIAL, screen: "pick", view: { name: "case", nonce: s.view.nonce }, record: s.record };
     case "home":
-      return { ...INITIAL, view: { name: "case", nonce: s.view.nonce } };
+      return { ...INITIAL, view: { name: "case", nonce: s.view.nonce }, record: s.record };
     case "finish":
       // end the round early: the review covers the cases answered so far
       return s.screen === "case" ? { ...s, screen: "review", ...freshCase } : s;
@@ -164,13 +171,13 @@ function reducer(s: State, a: Action): State {
       if (s.step !== "needle" || !s.tap || !s.needle || !s.angle) return s;
       const c = CASES[s.queue[s.index]];
       const pick: Pick = { site: s.tap.site, side: s.tap.side, region: s.tap.region, needle: s.needle, angle: s.angle };
+      const result = grade(c, pick);
       return {
         ...s,
         step: "result",
-        attempts: [
-          ...s.attempts,
-          { caseId: c.id, pick, result: grade(c, pick), landmarks: s.usedLandmarks, scored: !s.retrying },
-        ],
+        attempts: [...s.attempts, { caseId: c.id, pick, result, landmarks: s.usedLandmarks, scored: !s.retrying }],
+        // a second try does not change the record, just as it does not change the score
+        record: s.retrying ? s.record : { ...s.record, [c.id]: result.correct },
       };
     }
     case "retry":
@@ -392,6 +399,9 @@ export default function Trainer() {
   const last = s.attempts[s.attempts.length - 1];
   const misses = scored.filter((a) => !a.result.correct);
   const missedQueue = misses.map((a) => CASES.findIndex((x) => x.id === a.caseId));
+  const tried = Object.keys(s.record).length;
+  const rightSoFar = Object.values(s.record).filter(Boolean).length;
+  const notYetRight = ALL_CASES.filter((i) => s.record[CASES[i].id] !== true);
 
   // after a tap, let the learner see where it landed, then move to the needle step
   useEffect(() => {
@@ -528,6 +538,25 @@ export default function Trainer() {
               </button>
             </div>
             <div className={styles.body} role="group" aria-label="Choose cases" tabIndex={-1} data-step-focus>
+              {tried > 0 && (
+                <div className={styles.visit}>
+                  <p>
+                    <strong>
+                      {rightSoFar} of {CASES.length} cases correct so far
+                    </strong>{" "}
+                    since you opened this page. Nothing is saved.
+                  </p>
+                  {notYetRight.length > 0 && notYetRight.length < CASES.length && (
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      onClick={() => dispatch({ type: "start", demo: false, queue: notYetRight, kind: "picked" })}
+                    >
+                      Practice the {notYetRight.length === 1 ? "one case" : `${notYetRight.length} cases`} not yet correct
+                    </button>
+                  )}
+                </div>
+              )}
               <h1 className={styles.subhead}>Practice one route</h1>
               <div className={styles.routes}>
                 {(Object.keys(ROUTES) as RouteId[]).map((id) => {
@@ -556,11 +585,19 @@ export default function Trainer() {
                       className={styles.option}
                       onClick={() => dispatch({ type: "start", demo: false, queue: [i], kind: "picked" })}
                     >
-                      <span className={styles.pickTitle}>{x.title}</span>
-                      <span className={styles.pickNote}>
-                        {x.patient}
-                        {x.constraint ? `. ${x.constraint}` : ""}
+                      <span>
+                        <span className={styles.pickTitle}>{x.title}</span>
+                        <span className={styles.pickNote}>
+                          {x.patient}
+                          {x.constraint ? `. ${x.constraint}` : ""}
+                        </span>
                       </span>
+                      {x.id in s.record && (
+                        <span className={styles.pickMark} data-ok={s.record[x.id] ? "1" : "0"}>
+                          <span aria-hidden="true">{s.record[x.id] ? "✓" : "✕"}</span>
+                          <span className={styles.srOnly}>{s.record[x.id] ? "Correct last time" : "Missed last time"}</span>
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}
