@@ -377,6 +377,8 @@ export default function Trainer() {
   const round = s.queue.map((i) => CASES[i]);
   const c = round[s.index];
   const missedRound = s.kind === "missed";
+  /** the single case behind "Try a 30-second case": it ends by offering the rest, not by counting a round */
+  const demoCase = s.demo && s.index === 0;
   const scored = s.attempts.filter((a) => a.scored);
   const correctCount = scored.filter((a) => a.result.correct).length;
   const last = s.attempts[s.attempts.length - 1];
@@ -563,19 +565,19 @@ export default function Trainer() {
           <>
             <div className={styles.progress}>
               <span className={styles.progressLabel}>
-                {s.demo && s.index === 0
+                {demoCase
                   ? "30-second case"
                   : `${missedRound ? "Missed case" : "Case"} ${s.index + 1} of ${round.length}`}
-                {scored.length > 0 && <span className={styles.muted}> · {correctCount} correct</span>}
+                {scored.length > 0 && !demoCase && <span className={styles.muted}> · {correctCount} correct</span>}
               </span>
-              {!(s.demo && s.index === 0) && <ScoreTrack cases={round} attempts={scored} index={s.index} />}
-              {scored.length > 0 ? (
+              {!demoCase && <ScoreTrack cases={round} attempts={scored} index={s.index} />}
+              {scored.length > 0 && !demoCase ? (
                 <button type="button" className={styles.linkBtn} onClick={() => dispatch({ type: "finish" })}>
                   End round
                 </button>
               ) : (
                 <button type="button" className={styles.linkBtn} onClick={() => dispatch({ type: "home" })}>
-                  Start over
+                  {demoCase && scored.length > 0 ? "Back to start" : "Start over"}
                 </button>
               )}
             </div>
@@ -684,6 +686,11 @@ export default function Trainer() {
                 <p className={styles.summary} role="status">
                   {last.result.summary}
                 </p>
+                {demoCase && (
+                  <p className={styles.fine}>
+                    That was one of {round.length} cases. The others change the patient, the route and the site.
+                  </p>
+                )}
                 {!last.result.correct && <AnswerCard c={c} pick={last.pick} result={last.result} />}
                 <ul className={styles.findings}>
                   {last.result.findings.map((f) => (
@@ -730,7 +737,11 @@ export default function Trainer() {
                     </button>
                   )}
                   <button type="button" className={styles.primary} onClick={() => dispatch({ type: "next" })}>
-                    {s.index + 1 >= round.length ? "See review" : "Next case"}
+                    {s.index + 1 >= round.length
+                      ? "See review"
+                      : demoCase
+                        ? `Practice the other ${round.length - 1} cases`
+                        : "Next case"}
                   </button>
                 </div>
               )}
