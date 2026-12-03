@@ -440,6 +440,16 @@ async function chooser(browser) {
   await page.getByRole("button", { name: "Choose other cases" }).click();
   const back = await page.getByRole("heading", { name: "Practice one route" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
   check(back, "a single chosen case can be answered, and its review leads back to the list");
+
+  // the list remembers, for this visit, how each case went
+  await page.waitForTimeout(700);
+  const list = await page.locator('[class*="panel"]').innerText();
+  const marked = await page.getByRole("button", { name: /^Newborn.*Correct last time$/ }).count();
+  check(/1 of 10 cases correct so far/.test(list) && marked === 1, "the list marks the cases answered since the page opened");
+  await page.screenshot({ path: join(OUT, "choose-2-record.png") });
+  await page.getByRole("button", { name: "Practice the 9 cases not yet correct" }).click();
+  const rest = await page.getByText(/^Case 1 of 9/).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  check(rest, "the cases not yet correct can be practiced as one round");
   await ctx.close();
 }
 
