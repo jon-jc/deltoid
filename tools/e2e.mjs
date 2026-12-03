@@ -481,6 +481,18 @@ async function narrow(browser) {
   const promptBox = await page.locator('[class*="prompt"]').boundingBox();
   check(promptBox.y + promptBox.height <= 640, `on a 360x640 phone the case and the instruction fit without scrolling (ends at ${Math.round(promptBox.y + promptBox.height)} px)`);
   await page.screenshot({ path: join(OUT, "small-2-case.png") });
+
+  // the cutaway is small here: its layer labels must still be readable one by one
+  await page.getByText("Choose the site from a list instead").tap();
+  await page.getByRole("button", { name: "Deltoid, upper arm" }).tap();
+  await page.getByText("Needle length").waitFor({ timeout: 8000 });
+  await settled(page, 1500);
+  const labels = await page.locator('[class*="layers"] span').evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect()).map((r) => [r.top, r.bottom]).sort((a, b) => a[0] - b[0]),
+  );
+  const clear = labels.length === 4 && labels.every((r, i) => i === 0 || r[0] >= labels[i - 1][1]);
+  check(clear, "on a small phone the cutaway's layer labels do not overlap");
+  await page.screenshot({ path: join(OUT, "small-3-needle.png") });
   await ctx.close();
 }
 
