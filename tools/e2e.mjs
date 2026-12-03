@@ -478,6 +478,8 @@ async function narrow(browser) {
     return [...bar.querySelectorAll("button")].some((b) => b.getBoundingClientRect().right > innerWidth + 0.5);
   });
   check(!over, "view chips stay on screen at 360 px wide");
+  const promptBox = await page.locator('[class*="prompt"]').boundingBox();
+  check(promptBox.y + promptBox.height <= 640, `on a 360x640 phone the case and the instruction fit without scrolling (ends at ${Math.round(promptBox.y + promptBox.height)} px)`);
   await page.screenshot({ path: join(OUT, "small-2-case.png") });
   await ctx.close();
 }
