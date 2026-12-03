@@ -784,14 +784,6 @@
   background: linear-gradient(to bottom, var(--paper-0), var(--paper) 22%);
 }
 
-.hint {
-  margin: 0;
-  min-height: 24px;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-  text-align: center;
-}
-
 /* Every case in the round, one line each. */
 .tally {
   margin: 0;
@@ -1053,6 +1045,13 @@
     gap: 4px;
     padding-left: 6px;
     padding-right: 6px;
+  }
+}
+
+/* Small phones: a slightly shorter 3D view, so the case and the instruction under it fit without scrolling. */
+@media (max-height: 700px) and (max-width: 899px) {
+  .stageWrap {
+    height: clamp(230px, 40svh, 300px);
   }
 }
 

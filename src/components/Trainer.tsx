@@ -642,10 +642,10 @@ export default function Trainer() {
                   ) : (
                     <>
                       <span className={styles.forTouch}>
-                        <strong>Tap the injection site</strong> on the patient. Drag to turn, pinch to zoom.
+                        <strong>Tap the injection site</strong> on the patient to go on. Drag to turn, pinch to zoom.
                       </span>
                       <span className={styles.forMouse}>
-                        <strong>Click the injection site</strong> on the patient. Drag to turn, scroll to zoom.
+                        <strong>Click the injection site</strong> on the patient to go on. Drag to turn, scroll to zoom.
                       </span>
                     </>
                   )}
@@ -759,43 +759,42 @@ export default function Trainer() {
               </div>
             )}
 
-            <div className={styles.footer}>
-              {s.step === "site" && (
-                <p className={styles.hint}>{s.tap ? " " : "The next step opens once you mark a site."}</p>
-              )}
-              {s.step === "needle" && (
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={!s.needle || !s.angle}
-                  onClick={() => dispatch({ type: "check" })}
-                >
-                  {s.needle && s.angle
-                    ? "Check answer"
-                    : s.needle
-                      ? "Now pick an angle"
-                      : s.angle
-                        ? "Now pick a needle"
-                        : "Pick a needle and an angle"}
-                </button>
-              )}
-              {s.step === "result" && (
-                <div className={styles.footerRow}>
-                  {last && !last.result.correct && (
-                    <button type="button" className={styles.secondary} onClick={() => dispatch({ type: "retry" })}>
-                      Try again
-                    </button>
-                  )}
-                  <button type="button" className={styles.primary} onClick={() => dispatch({ type: "next" })}>
-                    {s.index + 1 >= round.length
-                      ? "See review"
-                      : demoCase
-                        ? `Practice the other ${round.length - 1} cases`
-                        : "Next case"}
+            {s.step !== "site" && (
+              <div className={styles.footer}>
+                {s.step === "needle" && (
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={!s.needle || !s.angle}
+                    onClick={() => dispatch({ type: "check" })}
+                  >
+                    {s.needle && s.angle
+                      ? "Check answer"
+                      : s.needle
+                        ? "Now pick an angle"
+                        : s.angle
+                          ? "Now pick a needle"
+                          : "Pick a needle and an angle"}
                   </button>
-                </div>
-              )}
-            </div>
+                )}
+                {s.step === "result" && (
+                  <div className={styles.footerRow}>
+                    {last && !last.result.correct && (
+                      <button type="button" className={styles.secondary} onClick={() => dispatch({ type: "retry" })}>
+                        Try again
+                      </button>
+                    )}
+                    <button type="button" className={styles.primary} onClick={() => dispatch({ type: "next" })}>
+                      {s.index + 1 >= round.length
+                        ? "See review"
+                        : demoCase
+                          ? `Practice the other ${round.length - 1} cases`
+                          : "Next case"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 
