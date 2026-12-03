@@ -251,11 +251,20 @@ async function phone(browser) {
   // ending a round early keeps what was answered
   await tapText(page, "End round");
   await page.getByRole("heading", { name: "1 of 2 correct" }).waitFor({ timeout: 5000 });
-  check(await page.getByText("You ended the round after 2 of 10 cases.").isVisible(), "End round opens a review of the cases answered so far");
+  check(await page.getByText("Ended after 2 of 10 cases.").isVisible(), "End round opens a review of the cases answered so far");
   await page.waitForTimeout(900);
   const reviewStage = await stageBox(page);
   check(reviewStage.height <= 180, `on a phone the 3D view steps back for the review (${Math.round(reviewStage.height)} px tall)`);
   await page.screenshot({ path: join(OUT, "phone-10d-ended-early.png") });
+
+  // an ended round can be picked up again where it stopped
+  await tapText(page, "Continue the round");
+  const resumed = await page.getByText(/^Case 3 of 10/).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const kept = await page.locator('[class*="progressLabel"]').innerText();
+  check(resumed && /1 correct/.test(kept), `Continue the round reopens it at the next unanswered case (${kept})`);
+  await settled(page, 600);
+  await tapText(page, "End round");
+  await page.getByRole("heading", { name: "1 of 2 correct" }).waitFor({ timeout: 5000 });
 
   // a repeat round comes in a new order, opening on a different case
   await tapText(page, "Practice all cases in a new order");

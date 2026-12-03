@@ -70,6 +70,7 @@ type Action =
   | { type: "home" }
   | { type: "pick" }
   | { type: "finish" }
+  | { type: "resume" }
   | { type: "tap"; tap: Tap }
   | { type: "toNeedle" }
   | { type: "changeSite" }
@@ -142,6 +143,13 @@ function reducer(s: State, a: Action): State {
     case "finish":
       // end the round early: the review covers the cases answered so far
       return s.screen === "case" ? { ...s, screen: "review", ...freshCase } : s;
+    case "resume": {
+      // back into a round that was ended early, at the first case without an answer
+      const done = new Set(s.attempts.filter((a) => a.scored).map((a) => a.caseId));
+      const at = s.queue.findIndex((i) => !done.has(CASES[i].id));
+      if (s.screen !== "review" || at < 0) return s;
+      return { ...s, screen: "case", index: at, ...freshCase, view: { name: "case", nonce: s.view.nonce + 1 } };
+    }
     case "tap":
       return s.step === "site" ? { ...s, tap: a.tap } : s;
     case "toNeedle":
@@ -762,8 +770,13 @@ export default function Trainer() {
                 {correctCount} of {scored.length} correct
               </h1>
               {scored.length < round.length && (
-                <p className={styles.fine}>
-                  You ended the round after {scored.length} of {round.length} cases.
+                <p className={styles.endedEarly}>
+                  <span>
+                    Ended after {scored.length} of {round.length} cases.
+                  </span>
+                  <button type="button" className={styles.linkBtn} onClick={() => dispatch({ type: "resume" })}>
+                    Continue the round
+                  </button>
                 </p>
               )}
               {misses.length > 1 && <PartCounts misses={misses} />}
