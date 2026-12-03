@@ -221,6 +221,11 @@ async function phone(browser) {
   const summary = await page.locator('[class*="summary"]').first().innerText();
   log("feedback:", summary);
   check(/ended in/.test(summary) && /site|angle|needle/.test(summary), "feedback names the tissue and what was off");
+  const parts = (await page.locator('[class*="findings"] li').allInnerTexts()).map((t) => t.match(/Site|Needle|Angle/)?.[0]);
+  check(
+    /the site, the needle length and the angle/.test(summary) && parts.join() === "Site,Needle,Angle",
+    `the parts come in the order they were chosen: site, needle, angle (${parts.join(", ")})`,
+  );
   await page.screenshot({ path: join(OUT, "phone-10-miss.png"), fullPage: false });
   check(await page.getByText("CDC's answer").isVisible(), "a miss shows CDC's answer");
 
