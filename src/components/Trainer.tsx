@@ -422,6 +422,22 @@ export default function Trainer() {
     panel.current?.querySelector<HTMLElement>("[data-step-focus]")?.focus({ preventScroll: true });
   }, [s.screen, s.step, s.index]);
 
+  // on a small phone the two controls of the needle step do not both fit above the button:
+  // once one is chosen, bring the other into view
+  useEffect(() => {
+    if (s.screen !== "case" || s.step !== "needle" || (s.needle === null) === (s.angle === null)) return;
+    const p = panel.current;
+    const el = p?.querySelector(`[data-control="${s.needle ? "angle" : "needle"}"]`);
+    if (!p || !el) return;
+    const box = el.getBoundingClientRect();
+    const top = p.getBoundingClientRect().top;
+    const bottom = p.querySelector("[data-footer]")?.getBoundingClientRect().top ?? p.getBoundingClientRect().bottom;
+    const by = box.bottom > bottom ? box.bottom - bottom + 8 : box.top < top ? box.top - top - 8 : 0;
+    if (by === 0) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    p.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+  }, [s.screen, s.step, s.needle, s.angle]);
+
   const profile = useMemo(() => cutawayProfile(c, acceptedSite(c, s.tap)), [c, s.tap]);
   const tip = s.needle && s.angle ? tipTissue(c, acceptedSite(c, s.tap), s.needle, s.angle) : null;
   const needlePose = useMemo(
@@ -675,7 +691,7 @@ export default function Trainer() {
                     Change
                   </button>
                 </p>
-                <fieldset className={styles.control}>
+                <fieldset className={styles.control} data-control="needle">
                   <legend>Needle length</legend>
                   <div className={styles.segments} data-count={NEEDLE_ORDER.length}>
                     {NEEDLE_ORDER.map((id) => (
@@ -694,7 +710,7 @@ export default function Trainer() {
                     ))}
                   </div>
                 </fieldset>
-                <fieldset className={styles.control}>
+                <fieldset className={styles.control} data-control="angle">
                   <legend>Angle to the skin</legend>
                   <div className={styles.segments} data-count={ANGLE_ORDER.length}>
                     {ANGLE_ORDER.map((id) => (
@@ -760,7 +776,7 @@ export default function Trainer() {
             )}
 
             {s.step !== "site" && (
-              <div className={styles.footer}>
+              <div className={styles.footer} data-footer>
                 {s.step === "needle" && (
                   <button
                     type="button"
