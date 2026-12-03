@@ -227,6 +227,10 @@ export function grade(c: Case, pick: Pick): Result {
     });
   }
 
+  // the same order as the steps and the comparison table: site, then needle, then angle
+  const order: Part[] = ["site", "length", "angle"];
+  findings.sort((a, b) => order.indexOf(a.part) - order.indexOf(b.part));
+
   const tissue = tipTissue(c, accepted ? pick.site : null, pick.needle, pick.angle);
   const off = findings.filter((f) => !f.ok).map((f) => f.part);
   const correct = off.length === 0;
