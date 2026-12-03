@@ -493,6 +493,18 @@ async function narrow(browser) {
   const clear = labels.length === 4 && labels.every((r, i) => i === 0 || r[0] >= labels[i - 1][1]);
   check(clear, "on a small phone the cutaway's layer labels do not overlap");
   await page.screenshot({ path: join(OUT, "small-3-needle.png") });
+
+  // the angle control starts below the button here: choosing a needle must bring it into view
+  const hidden = async () => {
+    const angle = await page.getByRole("button", { name: "90°", exact: true }).boundingBox();
+    const button = await page.locator('[class*="footer"] button').boundingBox();
+    return angle.y + angle.height > button.y;
+  };
+  const wasHidden = await hidden();
+  await tapText(page, "1 in");
+  await page.waitForTimeout(900);
+  check(wasHidden && !(await hidden()), "on a small phone, choosing a needle brings the angle choices into view");
+  await page.screenshot({ path: join(OUT, "small-4-angle.png") });
   await ctx.close();
 }
 
