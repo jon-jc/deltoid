@@ -14,6 +14,7 @@ A 3D injection site trainer for medical assistants. Pick the route, tap the site
   <img src="docs/phone-miss.png" alt="After a miss: what you chose beside CDC's answer for the site, needle and angle" width="24%">
   <img src="docs/phone-site-on-patient.png" alt="CDC's site shown on the patient with landmarks, and the learner's tap marked" width="24%">
   <img src="docs/phone-dark.png" alt="Dark theme: needle and angle chosen, the tip in fat" width="24%">
+  <img src="docs/phone-choose.png" alt="Choose cases: one of ten cases correct so far, a button for the nine not yet correct, then routes and single cases" width="24%">
 </p>
 
 ## Important
@@ -35,12 +36,12 @@ Those rules are spread across several CDC job aids, tables and guidelines. Delto
 ## A case, step by step
 
 1. **Read the case card.** It names the patient (for example "Man, 47 years, 100 kg (220 lb)"), the scenario and the route, with the route explained in plain words ("into the muscle"). Some cases add a constraint, such as "Neither upper arm can be used today."
-2. **Tap the site.** The camera starts on the body. Body, Arm, Thigh and Hip buttons move it, and you can drag to turn and pinch to zoom. "Show landmarks" makes the skin translucent and shows the bones, muscles and labelled bony points underneath. When you tap, a marker drops on the skin and the panel names what you tapped. A short bar fills, then the needle step opens. If the 3D view is hard to use, "Choose the site from a list instead" offers the same sites as buttons.
+2. **Tap the site.** The camera starts on the body. Body, Arm, Thigh and Hip buttons move it, and you can drag to turn and pinch to zoom (with a mouse the instruction says click and scroll instead). "Show landmarks" makes the skin translucent and shows the bones, muscles and labelled bony points underneath. When you tap, a marker drops on the skin and the panel names what you tapped. A short bar fills, then the needle step opens. If the 3D view is hard to use, "Choose the site from a list instead" offers the same sites as buttons.
 3. **Pick a needle and an angle.** Needles run from the tuberculin needle (¼ to ½ inch) to 1½ inch, with millimetres under each inch label. Each angle button has a small drawing of the needle meeting the skin. The camera turns to a cutaway of skin, fat, muscle and bone, and the syringe moves as you choose, so you see where the tip will end before you commit. Until both are chosen, the check button says what it is waiting for.
 4. **Check the answer.** The result says "Correct" or "Not quite", which tissue the needle ended in, and what was off. After a miss, a table puts what you chose beside CDC's answer for the site, needle and angle, each marked right or off. Below that is one line for each part with the CDC wording behind it and its sources.
 5. **See the site.** "Show site on patient" switches the 3D view from the cutaway back to the patient: landmarks on, only CDC's injection area drawn, the camera turned to it, and your own tap still marked. The panel adds CDC's description of how to find the site.
 
-The 30-second case on the first screen is this flow with one adult patient, and takes four taps after it opens. Practice mode runs all ten cases, in the written order the first time and in a new order on each repeat.
+The 30-second case on the first screen is this flow with one adult patient, and takes four taps after it opens. Its result says it was one of ten cases and offers the other nine, which carry on as the same round. Practice mode runs all ten cases, in the written order the first time and in a new order on each repeat.
 
 ## What it does
 
@@ -48,11 +49,12 @@ The 30-second case on the first screen is this flow with one adult patient, and 
 - **Specific feedback.** Not just right or wrong. A wrong site is explained ("For most infants under 12 months, CDC recommends the outer front of the thigh, because it has more muscle than the deltoid"). So is a needle that is too short to reach the muscle, or longer than CDC lists for that patient, and a tap that missed every injection area is named by body region ("the upper third of the thigh").
 - **Learn from misses.** "Try again" reruns a missed case. The retry is graded but does not change the score. The review lists every case with what was off, repeats each miss with your answer beside CDC's, and offers a round of just the missed cases.
 - **Choose what to practice.** "Choose cases" on the first screen offers one route at a time (intramuscular, subcutaneous or intradermal) or any single case.
+- **Keep track for the visit.** The case list says how many of the ten cases have been answered correctly since the page opened, marks each answered case with how it last went, and offers a round of just the cases not yet correct. This is held in the page's memory only: nothing is written to the device, and it is gone on reload.
 - **See the pattern.** With two or more misses, the review opens by naming the part that was off most often (site, needle length or angle), with a count for each.
-- **Stop when you need to.** Once a case is answered, "End round" opens the review for the cases done so far, so leaving early does not throw the round away.
+- **Stop when you need to.** Once a case is answered, "End round" opens the review for the cases done so far, so leaving early does not throw the round away. "Continue the round" on that review goes back in at the next unanswered case.
 - **Landmarks on demand.** "Show landmarks" reveals the skeleton, the injection muscles and the labelled bony landmarks: acromion, armpit fold, elbow joint, greater trochanter, iliac crest, anterior superior iliac spine and lateral condyle.
 - **Sources everywhere.** Every line of feedback carries the CDC documents it came from. The Sources screen lists each one with its publisher, date and access date.
-- **Phone first.** Controls are at least 44 px and sit in the lower half of the screen, under the thumb. On the review the 3D view shrinks to a strip so the list has room. On a desktop the controls move to a side panel.
+- **Phone first.** Controls are at least 44 px and sit in the lower half of the screen, under the thumb. On a 360×640 phone the case and its instruction fit without scrolling, the cutaway's labels are kept apart, and choosing a needle scrolls the angle choices into view. On the review the 3D view shrinks to a strip so the list has room. On a desktop the controls move to a side panel.
 - **Light and dark.** The theme follows the device setting.
 
 <p>
@@ -178,17 +180,17 @@ clinical.ts ──► grading.ts ──► Trainer.tsx ──► Stage3D.tsx ─
 
 ## Testing
 
-`npm run e2e` drives the real app in Edge or Chrome, through `playwright-core`, and saves screenshots. It runs 49 checks in nine set-ups:
+`npm run e2e` drives the real app in Edge or Chrome, through `playwright-core`, and saves screenshots. It runs 58 checks in nine set-ups:
 
 | Set-up | What it checks |
 | --- | --- |
-| Phone, 390×844, touch | The first screen fits without scrolling and every control is at least 44 px. A drag and a pinch do not place a site. Landmark labels stay clear of the controls. The 30-second case is answered correctly in four taps, with the tap landing in the deltoid area and the cutaway reporting muscle. The check button says what it is waiting for. A wrong answer names the tissue and what was off and shows CDC's answer. CDC's site can be shown on the patient, with landmarks and how to find it, and the cutaway comes back. Try again keeps the score. End round opens a review of the cases answered so far, with the 3D view stepped back, and a repeat round opens on a different case. About carries the synthetic-data and educational statements, Sources lists every citation with a link and access date, and there are no console errors. |
-| Desktop, 1280×800 | The side panel flow, choosing the site from the list. A full ten-case practice run, then the review with every case, the part that was off most often, each miss with CDC's answer and sources, and a round of just the missed cases. |
-| Choosing cases, 390×844 | The list shows all ten cases with the 3D view stepped back. Choosing a route starts a round of that route. A single case can be answered, and its review leads back to the list. |
+| Phone, 390×844, touch | The first screen fits without scrolling and every control is at least 44 px. A drag and a pinch do not place a site. Landmark labels stay clear of the controls. The 30-second case is answered correctly in four taps, with the tap landing in the deltoid area and the cutaway reporting muscle. The check button says what it is waiting for. The 30-second case ends by offering the other nine cases. A wrong answer names the tissue and what was off, in the order site, needle, angle, and shows CDC's answer. CDC's site can be shown on the patient, with landmarks and how to find it, and the cutaway comes back. Try again keeps the score. End round opens a review of the cases answered so far, with the 3D view stepped back, the round can be continued from there, and a repeat round opens on a different case. About carries the synthetic-data and educational statements, Sources lists every citation with a link and access date, and there are no console errors. |
+| Desktop, 1280×800 | The side panel flow, choosing the site from the list. The instruction is worded for a mouse. A full ten-case practice run, then the review with every case, the part that was off most often, each miss with CDC's answer and sources, and a round of just the missed cases. |
+| Choosing cases, 390×844 | The list shows all ten cases with the 3D view stepped back. Choosing a route starts a round of that route. A single case can be answered, and its review leads back to the list. The list then marks that case as correct, counts it, and starts a round of the nine cases not yet correct. |
 | Keyboard only, 1280×800 | With Tab, Shift+Tab and Enter alone: start a case, turn the patient with the arrow keys, pick the site from the list, pick the needle and angle, and check the answer. Focus is on each step as it opens. |
 | Contrast, light theme | Every piece of visible text on the first screen, the case list, the site step, the needle step, a missed result, the site view, the review, Sources and About is at least 4.5:1 against what is painted behind it (3:1 for large text). The audit first proves itself on a grey-on-grey sample. |
 | Contrast, dark theme | The same walk with the device set to dark, and the page really is dark. |
-| Small phone, 360×640 | The first screen still fits and the view buttons stay on screen. |
+| Small phone, 360×640 | The first screen still fits and the view buttons stay on screen. The case and the instruction fit without scrolling. The cutaway's four layer labels do not overlap. Choosing a needle brings the angle choices into view. |
 | WebGL unavailable | A clear message appears instead of a blank canvas. |
 | Reduced motion | The patient does not turn on its own. |
 
