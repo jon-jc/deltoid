@@ -195,7 +195,7 @@ export default function Stage3D(props: Stage3DProps) {
 
       {mode === "cutaway" && problem === "none" && (
         <div className={styles.layers} aria-hidden="true">
-          {rows.map((r) => (
+          {spread(rows).map((r) => (
             <span
               key={r.id}
               className={styles.layer}
@@ -260,4 +260,22 @@ export default function Stage3D(props: Stage3DProps) {
       )}
     </div>
   );
+}
+
+/** Layer labels are 24 px tall. Where two layers are closer than that on screen, move the labels apart evenly. */
+const LABEL_GAP = 26;
+
+function spread(rows: LayerRow[]): LayerRow[] {
+  const out = [...rows].sort((a, b) => a.y - b.y).map((r) => ({ ...r }));
+  const push = () => {
+    for (let i = 1; i < out.length; i++) out[i].y = Math.max(out[i].y, out[i - 1].y + LABEL_GAP);
+  };
+  const last = out.length - 1;
+  if (last < 1) return out;
+  const before = out[last].y;
+  push();
+  // share the movement between the top and the bottom of the stack
+  const shift = (out[last].y - before) / 2;
+  for (const r of out) r.y -= shift;
+  return out;
 }
