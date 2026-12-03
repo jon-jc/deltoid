@@ -641,7 +641,12 @@ export default function Trainer() {
                     </span>
                   ) : (
                     <>
-                      <strong>Tap the injection site</strong> on the patient. Drag to turn, pinch to zoom.
+                      <span className={styles.forTouch}>
+                        <strong>Tap the injection site</strong> on the patient. Drag to turn, pinch to zoom.
+                      </span>
+                      <span className={styles.forMouse}>
+                        <strong>Click the injection site</strong> on the patient. Drag to turn, scroll to zoom.
+                      </span>
                     </>
                   )}
                 </p>

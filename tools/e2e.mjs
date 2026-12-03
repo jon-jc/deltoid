@@ -122,6 +122,7 @@ async function phone(browser) {
   await touch(cdp, "touchEnd", []);
   await page.waitForTimeout(400);
   check(await page.getByText("Tap the injection site").isVisible(), "a drag does not place a site");
+  check(!(await page.getByText("Click the injection site").isVisible()), "on a touch screen the instructions say tap and pinch");
 
   // a two-finger pinch zooms and must not place a site
   await touch(cdp, "touchStart", [[sx - 30, sy], [sx + 30, sy]]);
@@ -305,6 +306,9 @@ async function desktop(browser) {
   await page.screenshot({ path: join(OUT, "desktop-1-home.png") });
   await page.getByRole("button", { name: "Practice all cases" }).click();
   await settled(page, 1500);
+  const prompt = await page.locator('[class*="prompt"]').innerText();
+  check(/Click the injection site/.test(prompt) && /scroll to zoom/.test(prompt) && !/pinch/.test(prompt),
+    "with a mouse the instructions say click and scroll, not tap and pinch");
   await page.getByRole("button", { name: "Show landmarks" }).click();
   await settled(page, 2200);
   await page.screenshot({ path: join(OUT, "desktop-2-landmarks.png") });

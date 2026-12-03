@@ -759,6 +759,21 @@
   color: var(--ink-2);
 }
 
+/* Instructions worded for the pointer in use: a finger by default, a mouse where one is the main pointer. */
+.forMouse {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .forTouch {
+    display: none;
+  }
+
+  .forMouse {
+    display: inline;
+  }
+}
+
 .footer {
   flex: none;
   position: sticky;
