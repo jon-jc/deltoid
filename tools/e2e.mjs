@@ -190,10 +190,15 @@ async function phone(browser) {
   await page.screenshot({ path: join(OUT, "phone-8-result.png") });
   check(taps <= 4, `30-second case finished in ${taps} taps after opening it`);
   check(await page.getByText("Sources").first().isVisible(), "result names its sources");
-  check(await page.getByRole("button", { name: "Next case" }).isVisible(), "Next case is offered");
+  const demoEnd = await page.locator('[class*="panel"]').innerText();
+  check(
+    (await page.getByRole("button", { name: "Practice the other 9 cases" }).isVisible()) &&
+      /That was one of 10 cases/.test(demoEnd) && /Back to start/.test(demoEnd) && !/End round/.test(demoEnd),
+    "the 30-second case ends by offering the other nine cases or the way back",
+  );
 
   // wrong answer on the next case shows specific feedback
-  await tapText(page, "Next case");
+  await tapText(page, "Practice the other 9 cases");
   await settled(page, 1400);
   await page.screenshot({ path: join(OUT, "phone-9-infant.png") });
   await tapText(page, "Show landmarks");
